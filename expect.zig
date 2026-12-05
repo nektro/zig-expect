@@ -36,6 +36,21 @@ pub fn Expect(T: type) type {
             try std.testing.expectEqualStrings(expected, self.actual);
         }
 
+        pub fn toEqualStringTransformed(self: *const @This(), expected: []const u8, original: []const u8) !void {
+            const diff_index = std.mem.findDiff(u8, self.actual, expected) orelse return;
+            if (@inComptime()) {
+                @compileError(std.fmt.comptimePrint("\nexpected:\n{s}\nfound:\n{s}\ndifference starts at index {d}", .{ expected, self.actual, diff_index }));
+            }
+            std.testing.failPrint("\n====== from this input: =========\n", .{});
+            std.testing.failPrintWithVisibleNewlines(original);
+            std.testing.failPrint("\n====== expected this output: =========\n", .{});
+            std.testing.failPrintWithVisibleNewlines(expected);
+            std.testing.failPrint("\n======== instead found this: =========\n", .{});
+            std.testing.failPrintWithVisibleNewlines(self.actual);
+            std.testing.failPrint("\n======================================\n", .{});
+            return error.TestExpectedEqual;
+        }
+
         pub fn not(self: *const @This()) Expect(T) {
             return .{
                 .actual = self.actual,
